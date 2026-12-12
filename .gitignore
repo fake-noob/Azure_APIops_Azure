@@ -1,0 +1,16 @@
+# Compiled Bicep ARM JSON artifacts
+infra/*.json
+
+# Local environment & secret files
+.env
+.env.*
+*.local.json
+*.pfx
+*.pem
+*.key
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json

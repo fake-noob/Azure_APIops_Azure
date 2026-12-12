@@ -1,0 +1,26 @@
+<policies>
+    <inbound>
+        <base />
+        <validate-jwt header-name="Authorization" failed-validation-httpcode="401" failed-validation-error-message="Unauthorized. A valid Entra ID Bearer token with the Admin.Audit role is required." require-expiration-time="true" require-scheme="Bearer" require-signed-tokens="true">
+            <openid-config url="https://login.microsoftonline.com/c2d1969e-2ea7-446e-a139-7bab345692ba/v2.0/.well-known/openid-configuration" />
+            <audiences>
+                <audience>api://2263a7ff-c5ef-4d4f-bf45-a6e7f6837a41</audience>
+                <audience>2263a7ff-c5ef-4d4f-bf45-a6e7f6837a41</audience>
+            </audiences>
+            <required-claims>
+                <claim name="roles" match="any">
+                    <value>Admin.Audit</value>
+                </claim>
+            </required-claims>
+        </validate-jwt>
+    </inbound>
+    <backend>
+        <base />
+    </backend>
+    <outbound>
+        <base />
+    </outbound>
+    <on-error>
+        <base />
+    </on-error>
+</policies>

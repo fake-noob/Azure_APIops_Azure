@@ -1,0 +1,53 @@
+<!--
+  Optional API/Global Policy Template: Gateway Security & Resilience
+  Applies:
+    1. Zero-Trust Backend Secret Injection (X-Gateway-Secret from Key Vault Named Value)
+    2. Outbound Security Header Hardening (removes backend technology headers)
+    3. Scoped 503 JSON Fallback in <on-error> so 401/403/429 client/auth errors are preserved
+       and NOT masked as 503 Service Unavailable.
+-->
+<policies>
+    <inbound>
+        <base />
+        <!-- Inject shared secret stored in Key Vault via APIM Named Value -->
+        <set-header name="X-Gateway-Secret" exists-action="override">
+            <value>{{gateway-secret-header}}</value>
+        </set-header>
+    </inbound>
+    <backend>
+        <base />
+    </backend>
+    <outbound>
+        <base />
+        <!-- Strip backend framework/server fingerprint headers -->
+        <set-header name="X-Powered-By" exists-action="delete" />
+        <set-header name="X-AspNet-Version" exists-action="delete" />
+        <set-header name="X-AspNetMvc-Version" exists-action="delete" />
+        <set-header name="Server" exists-action="delete" />
+    </outbound>
+    <on-error>
+        <base />
+        <!--
+          Scope 503 fallback strictly to backend connectivity/timeout/5xx gateway failures.
+          Do NOT catch 401 (JWT validation), 403, or 429 (rate-limit) errors here.
+        -->
+        <choose>
+            <when condition='@((context.Response == null || (context.Response.StatusCode != 401 &amp;&amp; context.Response.StatusCode != 403 &amp;&amp; context.Response.StatusCode != 429)) &amp;&amp; (context.Response?.StatusCode >= 500 || context.LastError?.Source == "forward-request" || context.LastError?.Reason == "BackendConnectionFailure" || context.LastError?.Reason == "RequestTimeout" || context.LastError?.Reason == "Timeout"))'>
+                <return-response>
+                    <set-status code="503" reason="Service Unavailable" />
+                    <set-header name="Content-Type" exists-action="override">
+                        <value>application/json</value>
+                    </set-header>
+                    <set-body>@{
+                        return new Newtonsoft.Json.Linq.JObject(
+                            new Newtonsoft.Json.Linq.JProperty("error", "service_unavailable"),
+                            new Newtonsoft.Json.Linq.JProperty("message", "The upstream backend service is temporarily unavailable. Please retry shortly."),
+                            new Newtonsoft.Json.Linq.JProperty("statusCode", 503),
+                            new Newtonsoft.Json.Linq.JProperty("requestId", context.RequestId.ToString())
+                        ).ToString();
+                    }</set-body>
+                </return-response>
+            </when>
+        </choose>
+    </on-error>
+</policies>

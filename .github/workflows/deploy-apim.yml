@@ -1,0 +1,52 @@
+name: Deploy APIM Infrastructure (Task 19)
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'infra/**'
+      - '.github/workflows/deploy-apim.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  AZURE_RESOURCE_GROUP: IBA
+  AZURE_LOCATION: eastasia
+  BICEP_FILE: infra/main.bicep
+
+jobs:
+  validate-and-deploy:
+    name: Build, What-If & Deploy APIM
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build Bicep template (unconditional CI validation)
+        run: az bicep build --file ${{ env.BICEP_FILE }}
+
+      - name: Azure Login
+        if: ${{ secrets.AZURE_CREDENTIALS != '' }}
+        uses: azure/login@v2
+        with:
+          creds: ${{ secrets.AZURE_CREDENTIALS }}
+
+      - name: Run Bicep What-If against Resource Group IBA
+        if: ${{ secrets.AZURE_CREDENTIALS != '' }}
+        run: |
+          az deployment group what-if \
+            --resource-group "${{ env.AZURE_RESOURCE_GROUP }}" \
+            --template-file "${{ env.BICEP_FILE }}" \
+            --no-pretty-print
+
+      - name: Deploy Bicep template to Resource Group IBA
+        if: ${{ secrets.AZURE_CREDENTIALS != '' }}
+        run: |
+          az deployment group create \
+            --name "apim-task19-${{ github.run_number }}" \
+            --resource-group "${{ env.AZURE_RESOURCE_GROUP }}" \
+            --template-file "${{ env.BICEP_FILE }}"
