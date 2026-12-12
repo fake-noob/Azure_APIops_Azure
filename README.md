@@ -56,7 +56,7 @@ az deployment group create \
 [`.github/workflows/deploy-apim.yml`](.github/workflows/deploy-apim.yml) runs on every `push` to `main` touching `infra/**` or `.github/workflows/deploy-apim.yml`, as well as on manual `workflow_dispatch`:
 
 1. **Unconditional Bicep Build:** Runs `az bicep build --file infra/main.bicep` on every run so Bicep syntax and embedded `loadTextContent(...)` policy files are verified even before Azure credentials are configured.
-2. **Guarded Live Sync (`if: ${{ secrets.AZURE_CREDENTIALS != '' }}`):** When the `AZURE_CREDENTIALS` repository secret is configured, the workflow logs in with `azure/login@v2`, previews changes via `az deployment group what-if --resource-group IBA --template-file infra/main.bicep`, and applies them via `az deployment group create --resource-group IBA --template-file infra/main.bicep`.
+2. **Guarded Live Sync (`env.HAS_AZURE_CREDENTIALS == 'true'`):** The job maps `secrets.AZURE_CREDENTIALS != ''` into `env.HAS_AZURE_CREDENTIALS`. When the `AZURE_CREDENTIALS` repository secret is configured, the workflow logs in with `azure/login@v2`, previews changes via `az deployment group what-if --resource-group IBA --template-file infra/main.bicep`, and applies them via `az deployment group create --resource-group IBA --template-file infra/main.bicep`.
 
 ### Configuring `AZURE_CREDENTIALS`
 

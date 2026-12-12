@@ -21,6 +21,8 @@ jobs:
   validate-and-deploy:
     name: Build, What-If & Deploy APIM
     runs-on: ubuntu-latest
+    env:
+      HAS_AZURE_CREDENTIALS: ${{ secrets.AZURE_CREDENTIALS != '' }}
 
     steps:
       - name: Checkout repository
@@ -30,13 +32,13 @@ jobs:
         run: az bicep build --file ${{ env.BICEP_FILE }}
 
       - name: Azure Login
-        if: ${{ secrets.AZURE_CREDENTIALS != '' }}
+        if: env.HAS_AZURE_CREDENTIALS == 'true'
         uses: azure/login@v2
         with:
           creds: ${{ secrets.AZURE_CREDENTIALS }}
 
       - name: Run Bicep What-If against Resource Group IBA
-        if: ${{ secrets.AZURE_CREDENTIALS != '' }}
+        if: env.HAS_AZURE_CREDENTIALS == 'true'
         run: |
           az deployment group what-if \
             --resource-group "${{ env.AZURE_RESOURCE_GROUP }}" \
@@ -44,7 +46,7 @@ jobs:
             --no-pretty-print
 
       - name: Deploy Bicep template to Resource Group IBA
-        if: ${{ secrets.AZURE_CREDENTIALS != '' }}
+        if: env.HAS_AZURE_CREDENTIALS == 'true'
         run: |
           az deployment group create \
             --name "apim-task19-${{ github.run_number }}" \
